@@ -2,7 +2,7 @@ import { query } from "../config/database";
 
 export const createUsersTable = async () => {
   const sql = `
-    CREATE TABLE users (
+    CREATE TABLE if not exists users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     first_name VARCHAR(100) NOT NULL,
     surname VARCHAR(100) NOT NULL,
