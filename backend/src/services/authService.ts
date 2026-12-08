@@ -10,18 +10,30 @@ export const findUserByEmail = async (email: string) => {
 };
 
 
+
 export const createUser = async (
-  username: string,
+  firstName: string,
+  surname: string,
   email: string,
-  hashedPassword: string
+  hashedPassword: string,
+  contactNumber: string,
+  address: string
 ) => {
   const result = await query(
-    `INSERT INTO users (username, email, password)
-     VALUES ($1, $2, $3)
-     RETURNING id, username, email, role, created_at`,
-    [username, email, hashedPassword]
+    `INSERT INTO users (
+      first_name,
+      surname,
+      email,
+      password,
+      contact_number,
+      address
+    )
+    VALUES ($1, $2, $3, $4, $5, $6)
+    RETURNING id, first_name, surname, email, contact_number, address, role, created_at`,
+    [firstName, surname, email, hashedPassword, contactNumber, address]
   );
 
   return result[0];
 };
+
 
