@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import path from "path";
 import { testDbConnection } from "./config/database";
+import { createUsersTable } from "./models/userModels";
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.get("/", (req, res) => {
 const startServer = async () => {
   try {
     await testDbConnection();
+    await createUsersTable();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
