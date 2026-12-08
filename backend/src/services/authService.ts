@@ -73,5 +73,33 @@ export const findUserById = async (id: string) => {
 };
 
 
+export const updateUserProfile = async (
+  id: string,
+  firstName: string,
+  surname: string,
+  email: string,
+  contactNumber: string,
+  address: string
+) => {
+  const result = await query(
+    `UPDATE users
+     SET first_name = $1,
+         surname = $2,
+         email = $3,
+         contact_number = $4,
+         address = $5,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $6
+     RETURNING id, first_name, surname, email,
+               contact_number, address, role,
+               created_at, updated_at`,
+    [firstName, surname, email, contactNumber, address, id]
+  );
+
+  return result[0] || null;
+};
+
+
+
 
 
