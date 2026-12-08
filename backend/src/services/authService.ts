@@ -52,6 +52,26 @@ export const comparePassword = async (
 };
 
 
+export const findUserById = async (id: string) => {
+  const result = await query(
+    `SELECT 
+      id,
+      first_name,
+      surname,
+      email,
+      contact_number,
+      address,
+      role,
+      created_at,
+      updated_at
+    FROM users
+    WHERE id = $1`,
+    [id]
+  );
+
+  return result[0] || null;
+};
+
 
 
 
