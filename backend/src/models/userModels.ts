@@ -18,3 +18,12 @@ export const createUsersTable = async () => {
 
   await query(sql);
 };
+
+// {
+//   "firstName": "John",
+//   "surname": "Doe",
+//   "email": "john.doe@example.com",
+//   "password": "Test12345!",
+//   "contactNumber": "0712345678",
+//   "address": "Pietermaritzburg, South Africa"
+// }
