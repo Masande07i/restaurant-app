@@ -24,20 +24,24 @@ export const authenticate = (
 
     const token = authHeader.split(" ")[1];
 
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET as string
-    ) as { id: string; role: string };
+console.log("Authorization header:", authHeader.substring(0, 20));
+console.log("Token sections:", token?.split(".").length);
 
+const decoded = jwt.verify(
+  token,
+  process.env.JWT_SECRET as string
+) as { id: string; role: string };
     req.user = {
       id: decoded.id,
       role: decoded.role,
     };
 
     next();
-  } catch (error) {
-    return res.status(401).json({
-      message: "Invalid or expired authentication token",
-    });
-  }
+ } catch (error) {
+  console.error("JWT verification error:", error);
+
+  return res.status(401).json({
+    message: "Invalid or expired authentication token",
+  });
+}
 };

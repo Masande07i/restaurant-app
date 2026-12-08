@@ -46,6 +46,8 @@ export const login = async (req: Request, res: Response) => {
       { expiresIn: "1d" }
     );
 
+    console.log("Generated token sections:", token.split(".").length);
+
     return res.status(200).json({
       message: "Login successful",
       token,
