@@ -4,6 +4,8 @@ import cors from "cors";
 import path from "path";
 import { testDbConnection } from "./config/database";
 import { createUsersTable } from "./models/userModels";
+import { createCategoriesTable } from "./models/categories";
+import { createFoodsTable } from "./models/foods";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 
@@ -27,6 +29,8 @@ const startServer = async () => {
   try {
     await testDbConnection();
     await createUsersTable();
+    await createCategoriesTable();
+    await createFoodsTable();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
