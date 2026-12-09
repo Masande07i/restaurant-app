@@ -47,7 +47,7 @@ export default function LoginScreen() {
       if (response.user.role === "admin") {
         router.replace("/(admin)" as any);
       } else {
-        router.replace("/(customer)" as any);
+        router.replace("/(customer)/home" as any);
       }
     } catch (err) {
       setError(
