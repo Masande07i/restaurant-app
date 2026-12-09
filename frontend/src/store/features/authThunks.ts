@@ -2,6 +2,8 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import { loginUser, registerUser } from "../../services/authService";
 import { saveAuthData } from "../../services/storageService";
 import { LoginData, RegisterData } from "../../types/auth";
+import { getAuthData } from "../../services/storageService";
+import { User } from "../../types/auth";
 
 export const login = createAsyncThunk(
   "auth/login",
@@ -34,6 +36,28 @@ export const register = createAsyncThunk(
       return rejectWithValue(
         error instanceof Error ? error.message : "Registration failed"
       );
+    }
+  }
+);
+
+export const restoreSession = createAsyncThunk(
+  "auth/restoreSession",
+  async (_, { rejectWithValue }) => {
+    try {
+      const savedData = await getAuthData();
+
+      if (!savedData) {
+        return null;
+      }
+
+      const session = JSON.parse(savedData) as {
+        user: User;
+        token: string;
+      };
+
+      return session;
+    } catch (error) {
+      return rejectWithValue("Failed to restore session");
     }
   }
 );
