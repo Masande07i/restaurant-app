@@ -1,57 +1,48 @@
 import { query } from "../config/database";
+import { Category } from "../types/category";
 
-export const getAllCategories = async () => {
-  const sql = `
-    SELECT *
-    FROM categories
-    ORDER BY name ASC
-  `;
+export const getAllCategories = async (): Promise<Category[]> => {
+  const result = await query(
+    `SELECT * FROM categories ORDER BY name ASC`
+  );
 
-  const result = await query(sql);
-  return result;
+  return result as Category[];
 };
 
-export const getActiveCategories = async () => {
-  const sql = `
-    SELECT *
-    FROM categories
-    WHERE is_active = TRUE
-    ORDER BY name ASC
-  `;
+export const getActiveCategories = async (): Promise<Category[]> => {
+  const result = await query(
+    `SELECT * FROM categories
+     WHERE is_active = TRUE
+     ORDER BY name ASC`
+  );
 
-  const result = await query(sql);
-  return result;
+  return result as Category[];
 };
 
-export const getCategoryById = async (id: string) => {
-  const sql = `
-    SELECT *
-    FROM categories
-    WHERE id = $1
-  `;
+export const getCategoryById = async (
+  id: string
+): Promise<Category | null> => {
+  const result = await query(
+    `SELECT * FROM categories WHERE id = $1`,
+    [id]
+  );
 
-  const result = await query(sql, [id]);
-  return result[0];
+  return (result[0] as Category) || null;
 };
 
 export const createCategory = async (
   name: string,
   description: string,
   imageUrl: string
-) => {
-  const sql = `
-    INSERT INTO categories (name, description, image_url)
-    VALUES ($1, $2, $3)
-    RETURNING *
-  `;
+): Promise<Category> => {
+  const result = await query(
+    `INSERT INTO categories (name, description, image_url)
+     VALUES ($1, $2, $3)
+     RETURNING *`,
+    [name, description || null, imageUrl || null]
+  );
 
-  const result = await query(sql, [
-    name,
-    description || null,
-    imageUrl || null,
-  ]);
-
-  return result[0];
+  return result[0] as Category;
 };
 
 export const updateCategory = async (
@@ -59,52 +50,46 @@ export const updateCategory = async (
   name: string,
   description: string,
   imageUrl: string
-) => {
-  const sql = `
-    UPDATE categories
-    SET
-      name = $2,
-      description = $3,
-      image_url = $4,
-      updated_at = CURRENT_TIMESTAMP
-    WHERE id = $1
-    RETURNING *
-  `;
+): Promise<Category | null> => {
+  const result = await query(
+    `UPDATE categories
+     SET name = $2,
+         description = $3,
+         image_url = $4,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $1
+     RETURNING *`,
+    [id, name, description || null, imageUrl || null]
+  );
 
-  const result = await query(sql, [
-    id,
-    name,
-    description || null,
-    imageUrl || null,
-  ]);
-
-  return result[0];
+  return (result[0] as Category) || null;
 };
 
 export const updateCategoryStatus = async (
   id: string,
   isActive: boolean
-) => {
-  const sql = `
-    UPDATE categories
-    SET
-      is_active = $2,
-      updated_at = CURRENT_TIMESTAMP
-    WHERE id = $1
-    RETURNING *
-  `;
+): Promise<Category | null> => {
+  const result = await query(
+    `UPDATE categories
+     SET is_active = $2,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $1
+     RETURNING *`,
+    [id, isActive]
+  );
 
-  const result = await query(sql, [id, isActive]);
-  return result[0];
+  return (result[0] as Category) || null;
 };
 
-export const deleteCategory = async (id: string) => {
-  const sql = `
-    DELETE FROM categories
-    WHERE id = $1
-    RETURNING *
-  `;
+export const deleteCategory = async (
+  id: string
+): Promise<Category | null> => {
+  const result = await query(
+    `DELETE FROM categories
+     WHERE id = $1
+     RETURNING *`,
+    [id]
+  );
 
-  const result = await query(sql, [id]);
-  return result[0];
+  return (result[0] as Category) || null;
 };
