@@ -8,6 +8,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  isInitializing: boolean;
 }
 
 const initialState: AuthState = {
@@ -16,6 +17,7 @@ const initialState: AuthState = {
   isAuthenticated: false,
   isLoading: false,
   error: null,
+  isInitializing: true,
 };
 
 const authSlice = createSlice({
@@ -63,16 +65,18 @@ const authSlice = createSlice({
         state.isLoading = true;
         })
         .addCase(restoreSession.fulfilled, (state, action) => {
-        state.isLoading = false;
+            state.isLoading = false;
+            state.isInitializing = false;
 
-        if (action.payload) {
-            state.user = action.payload.user;
-            state.token = action.payload.token;
-            state.isAuthenticated = true;
-        }
-        })
+            if (action.payload) {
+                state.user = action.payload.user;
+                state.token = action.payload.token;
+                state.isAuthenticated = true;
+            }
+            })
         .addCase(restoreSession.rejected, (state) => {
         state.isLoading = false;
+        state.isInitializing = false;
         state.user = null;
         state.token = null;
         state.isAuthenticated = false;
