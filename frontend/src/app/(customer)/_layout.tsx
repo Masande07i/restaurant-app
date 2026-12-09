@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 const tabIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
-  index: "home-outline",
+  home: "home-outline",
   cart: "cart-outline",
   orders: "receipt-outline",
   profile: "person-outline",
@@ -31,25 +31,10 @@ export default function CustomerLayout() {
         ),
       })}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: "Home" }}
-      />
-
-      <Tabs.Screen
-        name="cart"
-        options={{ title: "Cart" }}
-      />
-
-      <Tabs.Screen
-        name="orders"
-        options={{ title: "Orders" }}
-      />
-
-      <Tabs.Screen
-        name="profile"
-        options={{ title: "Profile" }}
-      />
+      <Tabs.Screen name="home" options={{ title: "Home" }} />
+      <Tabs.Screen name="cart" options={{ title: "Cart" }} />
+      <Tabs.Screen name="orders" options={{ title: "Orders" }} />
+      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
     </Tabs>
   );
 }
