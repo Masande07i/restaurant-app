@@ -39,3 +39,11 @@ DELETE	/api/customizations/options/:id	Admin
   "name": "Chips",
   "additionalPrice": 0
 }
+
+
+PORT=3000
+DATABASE_URL=postgresql://neondb_owner:----------@ep-delicate-art-bh0j0170-pooler.c-10.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+JWT_SECRET=your_long_random_secret
+# npg_3AYqoxvslyi0
+
+PAYSTACK_SECRET_KEY=sk_test_your_secret_key
