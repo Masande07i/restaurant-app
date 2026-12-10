@@ -12,6 +12,7 @@ import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
 import foodRoutes from "./routes/foodRoutes";
+import customizationRoutes from "./routes/customizationRoutes";
 
 dotenv.config();
 
@@ -26,6 +27,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/foods", foodRoutes);
+app.use("/api/customizations", customizationRoutes);
 
 app.get("/", (req, res) => {
   res.send("Restaurant App API is running");
