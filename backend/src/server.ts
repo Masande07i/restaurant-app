@@ -23,6 +23,7 @@ import customizationRoutes from "./routes/customizationRoutes";
 import cartRoutes from "./routes/cartRoutes";
 import orderRoutes from "./routes/orderRoutes";
 import paymentRoutes from "./routes/paymentRoutes";
+import restaurantRoutes from "./routes/restaurantRoutes";
 
 dotenv.config();
 
@@ -41,6 +42,7 @@ app.use("/api/customizations", customizationRoutes);
 app.use("/api/carts", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/restaurant", restaurantRoutes);
 
 app.get("/", (req, res) => {
   res.send("Restaurant App API is running");
