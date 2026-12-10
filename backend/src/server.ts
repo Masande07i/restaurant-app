@@ -11,15 +11,16 @@ import { createCustomizationOptionsTable } from "./models/customizationOptions";
 import { createCartsTable } from "./models/carts";
 import { createCartItemsTable } from "./models/cartItems";
 import { createCartItemCustomizationsTable } from "./models/cartItemCustomizations";
+import { createOrdersTable } from "./models/orders";
+import { createOrderItemsTable } from "./models/orderItems";
+import { createOrderItemCustomizationsTable } from "./models/orderItemCustomizations";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
 import foodRoutes from "./routes/foodRoutes";
 import customizationRoutes from "./routes/customizationRoutes";
 import cartRoutes from "./routes/cartRoutes";
-import { createOrdersTable } from "./models/orders";
-import { createOrderItemsTable } from "./models/orderItems";
-import { createOrderItemCustomizationsTable } from "./models/orderItemCustomizations";
+import orderRoutes from "./routes/orderRoutes";
 
 dotenv.config();
 
@@ -36,6 +37,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/foods", foodRoutes);
 app.use("/api/customizations", customizationRoutes);
 app.use("/api/carts", cartRoutes);
+app.use("/api/orders", orderRoutes);
 
 app.get("/", (req, res) => {
   res.send("Restaurant App API is running");
