@@ -6,6 +6,8 @@ import { testDbConnection } from "./config/database";
 import { createUsersTable } from "./models/userModels";
 import { createCategoriesTable } from "./models/categories";
 import { createFoodsTable } from "./models/foods";
+import { createCustomizationGroupsTable } from "./models/customizationGroups";
+import { createCustomizationOptionsTable } from "./models/customizationOptions";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
@@ -35,6 +37,8 @@ const startServer = async () => {
     await createUsersTable();
     await createCategoriesTable();
     await createFoodsTable();
+    await createCustomizationGroupsTable();
+    await createCustomizationOptionsTable();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
