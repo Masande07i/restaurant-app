@@ -98,3 +98,79 @@ export const getOrderById = async (
     });
   }
 };
+
+// Get all orders for the admin dashboard
+export const getAllOrders = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const orders = await orderService.getAllOrders();
+
+    return res.status(200).json({
+      message: "Orders retrieved successfully",
+      orders,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Failed to retrieve orders",
+    });
+  }
+};
+
+// Update order status
+export const updateOrderStatus = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const orderId = Array.isArray(req.params.orderId)
+      ? req.params.orderId[0]
+      : req.params.orderId;
+
+    const { orderStatus } = req.body;
+
+    if (!orderId || !orderStatus) {
+      return res.status(400).json({
+        message: "Order ID and order status are required",
+      });
+    }
+
+    const allowedStatuses = [
+      "confirmed",
+      "preparing",
+      "ready",
+      "out_for_delivery",
+      "delivered",
+      "cancelled",
+    ];
+
+    if (!allowedStatuses.includes(orderStatus)) {
+      return res.status(400).json({
+        message: "Invalid order status",
+      });
+    }
+
+    const order = await orderService.updateOrderStatus(
+      orderId,
+      orderStatus
+    );
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Order status updated successfully",
+      order,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Failed to update order status",
+    });
+  }
+};

@@ -208,3 +208,50 @@ export const getOrderById = async (
     items,
   };
 };
+
+// Get all orders for the admin dashboard
+export const getAllOrders = async () => {
+  const orders = await query(
+    `SELECT
+      o.*,
+      u.first_name,
+      u.surname,
+      u.email,
+      u.contact_number
+     FROM orders o
+     JOIN users u ON o.user_id = u.id
+     ORDER BY o.created_at DESC`
+  );
+
+  return orders;
+};
+
+// Update order status
+export const updateOrderStatus = async (
+  orderId: string,
+  orderStatus: string
+) => {
+  const allowedStatuses = [
+    "confirmed",
+    "preparing",
+    "ready",
+    "out_for_delivery",
+    "delivered",
+    "cancelled",
+  ];
+
+  if (!allowedStatuses.includes(orderStatus)) {
+    throw new Error("Invalid order status");
+  }
+
+  const result = await query(
+    `UPDATE orders
+     SET order_status = $2,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = $1
+     RETURNING *`,
+    [orderId, orderStatus]
+  );
+
+  return result[0] || null;
+};
