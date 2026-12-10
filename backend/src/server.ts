@@ -17,6 +17,9 @@ import categoryRoutes from "./routes/categoryRoutes";
 import foodRoutes from "./routes/foodRoutes";
 import customizationRoutes from "./routes/customizationRoutes";
 import cartRoutes from "./routes/cartRoutes";
+import { createOrdersTable } from "./models/orders";
+import { createOrderItemsTable } from "./models/orderItems";
+import { createOrderItemCustomizationsTable } from "./models/orderItemCustomizations";
 
 dotenv.config();
 
@@ -49,6 +52,9 @@ const startServer = async () => {
     await createCartsTable();
     await createCartItemsTable();
     await createCartItemCustomizationsTable();
+    await createOrdersTable();
+    await createOrderItemsTable();
+    await createOrderItemCustomizationsTable();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
