@@ -14,6 +14,7 @@ import { createCartItemCustomizationsTable } from "./models/cartItemCustomizatio
 import { createOrdersTable } from "./models/orders";
 import { createOrderItemsTable } from "./models/orderItems";
 import { createOrderItemCustomizationsTable } from "./models/orderItemCustomizations";
+import { createRestaurantTable } from "./models/restaurant";
 import authRoutes from "./routes/authRoutes";
 import userRoutes from "./routes/userRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
@@ -59,6 +60,7 @@ const startServer = async () => {
     await createOrdersTable();
     await createOrderItemsTable();
     await createOrderItemCustomizationsTable();
+    await createRestaurantTable();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
