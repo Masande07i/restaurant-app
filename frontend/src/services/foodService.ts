@@ -5,11 +5,12 @@ export interface Food {
   category_id: string;
   name: string;
   description: string;
-  price: number;
+  price: string;
   image_url: string | null;
   is_available: boolean;
   created_at: string;
   updated_at: string;
+  category_name: string;
 }
 
 export const getFoods = async (): Promise<Food[]> => {
