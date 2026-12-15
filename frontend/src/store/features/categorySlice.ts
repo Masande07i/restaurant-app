@@ -1,3 +1,4 @@
+
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { getCategories } from "../../services/categoryService";
 
@@ -17,13 +18,12 @@ interface CategoryState {
   error: string | null;
 }
 
-// Fetch categories
 export const fetchCategories = createAsyncThunk(
   "categories/fetchCategories",
   async (_, { rejectWithValue }) => {
     try {
       const response = await getCategories();
-      return response.categories;
+      return response;
     } catch (error) {
       return rejectWithValue(
         error instanceof Error

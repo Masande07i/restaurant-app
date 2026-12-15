@@ -1,4 +1,7 @@
+
+import { useEffect } from "react";
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -6,8 +9,20 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
+import { fetchCategories } from "../../store/features/categorySlice";
 
 export default function HomeScreen() {
+  const dispatch = useAppDispatch();
+
+  const { categories, isLoading, error } = useAppSelector(
+    (state) => state.categories
+  );
+
+  useEffect(() => {
+    dispatch(fetchCategories());
+  }, [dispatch]);
+
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
@@ -41,11 +56,29 @@ export default function HomeScreen() {
         <Text style={styles.seeAll}>See all</Text>
       </View>
 
-      <View style={styles.emptySection}>
-        <Text style={styles.emptyText}>
-          Food categories will appear here.
-        </Text>
-      </View>
+      {isLoading ? (
+        <ActivityIndicator size="small" color="#D97745" />
+      ) : error ? (
+        <View style={styles.emptySection}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : categories.length === 0 ? (
+        <View style={styles.emptySection}>
+          <Text style={styles.emptyText}>
+            No food categories available.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.categoriesContainer}>
+          {categories.map((category) => (
+            <View key={category.id} style={styles.categoryCard}>
+              <Text style={styles.categoryName}>
+                {category.name}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Popular Meals</Text>
@@ -129,5 +162,25 @@ const styles = StyleSheet.create({
   emptyText: {
     color: "#999",
     fontSize: 13,
+  },
+  errorText: {
+    color: "#D97745",
+    fontSize: 13,
+  },
+  categoriesContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  categoryCard: {
+    backgroundColor: "#1E1E1E",
+    borderRadius: 12,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+  },
+  categoryName: {
+    color: "#F5F1E8",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
