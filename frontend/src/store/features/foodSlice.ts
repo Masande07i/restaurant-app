@@ -1,16 +1,21 @@
-
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
   getFoods,
   getFoodById,
   Food,
 } from "../../services/foodService";
+import {
+  getFoodCustomizations,
+  CustomizationGroup,
+} from "../../services/customizationService";
 
 interface FoodState {
   foods: Food[];
   selectedFood: Food | null;
+  customizations: CustomizationGroup[];
   isLoading: boolean;
   isDetailsLoading: boolean;
+  isCustomizationsLoading: boolean;
   error: string | null;
 }
 
@@ -40,11 +45,28 @@ export const fetchFoodById = createAsyncThunk(
   }
 );
 
+export const fetchFoodCustomizations = createAsyncThunk(
+  "foods/fetchFoodCustomizations",
+  async (foodId: string, { rejectWithValue }) => {
+    try {
+      return await getFoodCustomizations(foodId);
+    } catch (error) {
+      return rejectWithValue(
+        error instanceof Error
+          ? error.message
+          : "Failed to fetch food customizations"
+      );
+    }
+  }
+);
+
 const initialState: FoodState = {
   foods: [],
   selectedFood: null,
+  customizations: [],
   isLoading: false,
   isDetailsLoading: false,
+  isCustomizationsLoading: false,
   error: null,
 };
 
@@ -82,10 +104,21 @@ const foodSlice = createSlice({
       .addCase(fetchFoodById.rejected, (state, action) => {
         state.isDetailsLoading = false;
         state.error = action.payload as string;
+      })
+      .addCase(fetchFoodCustomizations.pending, (state) => {
+        state.isCustomizationsLoading = true;
+        state.customizations = [];
+      })
+      .addCase(fetchFoodCustomizations.fulfilled, (state, action) => {
+        state.isCustomizationsLoading = false;
+        state.customizations = action.payload;
+      })
+      .addCase(fetchFoodCustomizations.rejected, (state, action) => {
+        state.isCustomizationsLoading = false;
+        state.error = action.payload as string;
       });
   },
 });
 
 export const { clearFoodError } = foodSlice.actions;
-
 export default foodSlice.reducer;
