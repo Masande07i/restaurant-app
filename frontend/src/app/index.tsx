@@ -16,7 +16,7 @@ export default function Index() {
     if (isAuthenticated && user?.role === "admin") {
       router.replace("/(admin)");
     } else {
-      router.replace("/(customer)/home");
+      router.replace("/(customer)/(tabs)/home");
     }
   }, [isAuthenticated, isInitializing, user, router]);
 

@@ -2,7 +2,6 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
   addToCart,
   AddToCartData,
-  AddToCartResponse,
 } from "../../services/cartService";
 
 interface CartState {
@@ -21,7 +20,9 @@ export const addCartItem = createAsyncThunk(
       return await addToCart(data, token);
     } catch (error) {
       return rejectWithValue(
-        error instanceof Error ? error.message : "Failed to add item to cart"
+        error instanceof Error
+          ? error.message
+          : "Failed to add item to cart"
       );
     }
   }

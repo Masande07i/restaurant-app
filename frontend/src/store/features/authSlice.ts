@@ -1,5 +1,6 @@
+
 import { createSlice } from "@reduxjs/toolkit";
-import { User } from "../../types/auth";
+import type { User } from "../../types/auth";
 import { login, register, restoreSession } from "./authThunks";
 
 interface AuthState {
@@ -45,6 +46,7 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.token = action.payload.token;
         state.isAuthenticated = true;
+        state.isInitializing = false;
       })
       .addCase(login.rejected, (state, action) => {
         state.isLoading = false;
@@ -63,24 +65,28 @@ const authSlice = createSlice({
       })
       .addCase(restoreSession.pending, (state) => {
         state.isLoading = true;
-        })
-        .addCase(restoreSession.fulfilled, (state, action) => {
-            state.isLoading = false;
-            state.isInitializing = false;
+      })
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isInitializing = false;
 
-            if (action.payload) {
-                state.user = action.payload.user;
-                state.token = action.payload.token;
-                state.isAuthenticated = true;
-            }
-            })
-        .addCase(restoreSession.rejected, (state) => {
+        if (action.payload) {
+          state.user = action.payload.user;
+          state.token = action.payload.token;
+          state.isAuthenticated = true;
+        } else {
+          state.user = null;
+          state.token = null;
+          state.isAuthenticated = false;
+        }
+      })
+      .addCase(restoreSession.rejected, (state) => {
         state.isLoading = false;
         state.isInitializing = false;
         state.user = null;
         state.token = null;
         state.isAuthenticated = false;
-        });
+      });
   },
 });
 

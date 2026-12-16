@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -19,7 +18,9 @@ import {
 import { addCartItem } from "../../store/features/cartSlice";
 
 export default function FoodScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+
   const router = useRouter();
   const dispatch = useAppDispatch();
 
@@ -40,16 +41,64 @@ export default function FoodScreen() {
   const [selectedOptions, setSelectedOptions] = useState<
     Record<string, string[]>
   >({});
+
   const [validationMessage, setValidationMessage] = useState("");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackType, setFeedbackType] = useState<
+    "success" | "error" | null
+  >(null);
+
+  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   useEffect(() => {
     if (id) {
       dispatch(fetchFoodById(id));
       dispatch(fetchFoodCustomizations(id));
+
       setSelectedOptions({});
       setValidationMessage("");
+      setFeedbackMessage("");
+      setFeedbackType(null);
     }
   }, [id, dispatch]);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimer.current) {
+        clearTimeout(feedbackTimer.current);
+      }
+    };
+  }, []);
+
+  const goToHome = () => {
+    if (feedbackTimer.current) {
+      clearTimeout(feedbackTimer.current);
+    }
+
+    router.replace("/(customer)/(tabs)/home");
+  };
+
+  const showFeedback = (
+    message: string,
+    type: "success" | "error"
+  ) => {
+    if (feedbackTimer.current) {
+      clearTimeout(feedbackTimer.current);
+    }
+
+    setFeedbackMessage(message);
+    setFeedbackType(type);
+
+    if (type === "success") {
+      feedbackTimer.current = setTimeout(() => {
+        setFeedbackMessage("");
+        setFeedbackType(null);
+        feedbackTimer.current = null;
+      }, 1500);
+    }
+  };
 
   const toggleOption = (groupId: string, optionId: string) => {
     const group = customizations.find((item) => item.id === groupId);
@@ -64,6 +113,7 @@ export default function FoodScreen() {
         ...selectedOptions,
         [groupId]: currentOptions.filter((item) => item !== optionId),
       });
+
       setValidationMessage("");
       return;
     }
@@ -104,6 +154,7 @@ export default function FoodScreen() {
   const validateSelections = () => {
     for (const group of customizations) {
       const selected = selectedOptions[group.id] || [];
+
       const minimumRequired = group.is_required
         ? Math.max(group.min_selections, 1)
         : group.min_selections;
@@ -121,34 +172,29 @@ export default function FoodScreen() {
   };
 
   const handleAddToCart = async () => {
+    if (feedbackTimer.current) {
+      clearTimeout(feedbackTimer.current);
+    }
+
+    setFeedbackMessage("");
+    setFeedbackType(null);
+
     if (!isAuthenticated || !token) {
-      Alert.alert(
-        "Login required",
+      showFeedback(
         "Please log in before adding items to your cart.",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Login",
-            onPress: () => router.push("/(auth)/login"),
-          },
-        ]
+        "error"
       );
       return;
     }
 
-    if (!validateSelections()) return;
-
-    if (!selectedFood) return;
+    if (!validateSelections() || !selectedFood) return;
 
     const customizationOptionIds = Object.values(
       selectedOptions
-    ).reduce<string[]>(
-      (allOptions, groupOptions) => allOptions.concat(groupOptions),
-      []
-    );
+    ).flat();
 
     try {
-      await dispatch(
+      const result = await dispatch(
         addCartItem({
           data: {
             foodId: selectedFood.id,
@@ -159,16 +205,16 @@ export default function FoodScreen() {
         })
       ).unwrap();
 
-      Alert.alert(
-        "Added to cart",
-        `${selectedFood.name} was added to your cart successfully.`
+      showFeedback(
+        result.message || "Item added to cart successfully.",
+        "success"
       );
     } catch (error) {
-      Alert.alert(
-        "Unable to add item",
+      showFeedback(
         typeof error === "string"
           ? error
-          : "Something went wrong. Please try again."
+          : "Unable to add item to cart. Please try again.",
+        "error"
       );
     }
   };
@@ -184,6 +230,11 @@ export default function FoodScreen() {
   if (error || !selectedFood) {
     return (
       <View style={styles.center}>
+        <Pressable style={styles.backButton} onPress={goToHome}>
+          <Ionicons name="arrow-back" size={22} color="#F5F1E8" />
+          <Text style={styles.backButtonText}>Back to Home</Text>
+        </Pressable>
+
         <Text style={styles.errorText}>
           {error || "Food item not found."}
         </Text>
@@ -192,7 +243,17 @@ export default function FoodScreen() {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+    >
+      <View style={styles.topBar}>
+        <Pressable style={styles.backButton} onPress={goToHome}>
+          <Ionicons name="arrow-back" size={22} color="#F5F1E8" />
+          <Text style={styles.backButtonText}>Back to Home</Text>
+        </Pressable>
+      </View>
+
       {selectedFood.image_url ? (
         <Image
           source={{ uri: selectedFood.image_url }}
@@ -256,7 +317,9 @@ export default function FoodScreen() {
                       styles.option,
                       isSelected && styles.selectedOption,
                     ]}
-                    onPress={() => toggleOption(group.id, option.id)}
+                    onPress={() =>
+                      toggleOption(group.id, option.id)
+                    }
                     disabled={!option.is_available}
                   >
                     <View style={styles.optionLeft}>
@@ -317,6 +380,40 @@ export default function FoodScreen() {
             <Text style={styles.addButtonText}>Add to Cart</Text>
           )}
         </Pressable>
+
+        {feedbackMessage ? (
+          <View
+            style={[
+              styles.feedbackContainer,
+              feedbackType === "success"
+                ? styles.successFeedback
+                : styles.errorFeedback,
+            ]}
+          >
+            <Ionicons
+              name={
+                feedbackType === "success"
+                  ? "checkmark-circle"
+                  : "alert-circle"
+              }
+              size={21}
+              color={
+                feedbackType === "success" ? "#65C18C" : "#E57373"
+              }
+            />
+
+            <Text
+              style={[
+                styles.feedbackText,
+                feedbackType === "success"
+                  ? styles.successText
+                  : styles.errorFeedbackText,
+              ]}
+            >
+              {feedbackMessage}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </ScrollView>
   );
@@ -327,12 +424,36 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#121212",
   },
+  scrollContent: {
+    paddingBottom: 20,
+  },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#121212",
     padding: 20,
+  },
+  topBar: {
+    paddingHorizontal: 20,
+    paddingTop: 15,
+    paddingBottom: 12,
+    backgroundColor: "#121212",
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: "#252525",
+    borderRadius: 8,
+  },
+  backButtonText: {
+    color: "#F5F1E8",
+    fontSize: 15,
+    fontWeight: "600",
   },
   image: {
     width: "100%",
@@ -384,6 +505,7 @@ const styles = StyleSheet.create({
     color: "#F5F1E8",
     fontSize: 16,
     textAlign: "center",
+    marginTop: 20,
   },
   customizationGroup: {
     marginBottom: 22,
@@ -458,7 +580,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     marginTop: 25,
-    marginBottom: 20,
   },
   disabledButton: {
     opacity: 0.6,
@@ -467,5 +588,30 @@ const styles = StyleSheet.create({
     color: "#121212",
     fontSize: 16,
     fontWeight: "bold",
+  },
+  feedbackContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: 8,
+    marginTop: 15,
+  },
+  successFeedback: {
+    backgroundColor: "#183326",
+  },
+  errorFeedback: {
+    backgroundColor: "#351F1F",
+  },
+  feedbackText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  successText: {
+    color: "#65C18C",
+  },
+  errorFeedbackText: {
+    color: "#E57373",
   },
 });

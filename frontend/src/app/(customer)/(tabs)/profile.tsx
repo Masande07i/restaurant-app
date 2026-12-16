@@ -1,19 +1,44 @@
-import { StyleSheet, Text, View, Pressable } from "react-native";
+
+import { useEffect } from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
-import { logout } from "../../store/features/authSlice";
-import { removeAuthData } from "../../services/storageService";
+import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
+import { logout } from "../../../store/features/authSlice";
+import { removeAuthData } from "../../../services/storageService";
 
 export default function ProfileScreen() {
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated, isInitializing } = useAppSelector(
+    (state) => state.auth
+  );
+
   const dispatch = useAppDispatch();
   const router = useRouter();
 
- const handleLogout = async () => {
-  await removeAuthData();
-  dispatch(logout());
-  router.replace("/");
-};
+  useEffect(() => {
+    if (!isInitializing && !isAuthenticated) {
+      router.replace("/(auth)/login");
+    }
+  }, [isInitializing, isAuthenticated, router]);
+
+  const handleLogout = async () => {
+    await removeAuthData();
+    dispatch(logout());
+    router.replace("/(customer)/home");
+  };
+
+  if (isInitializing || !isAuthenticated) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#D97745" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -49,6 +74,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#121212",
     padding: 20,
     paddingTop: 60,
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#121212",
   },
   heading: {
     color: "#F5F1E8",

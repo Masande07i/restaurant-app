@@ -9,10 +9,10 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
-import { fetchCategories } from "../../store/features/categorySlice";
-import { fetchFoods } from "../../store/features/foodSlice";
-import FoodCard from "../../components/FoodCard";
+import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
+import { fetchCategories } from "../../../store/features/categorySlice";
+import { fetchFoods } from "../../../store/features/foodSlice";
+import FoodCard from "../../../components/FoodCard";
 
 export default function HomeScreen() {
   const dispatch = useAppDispatch();

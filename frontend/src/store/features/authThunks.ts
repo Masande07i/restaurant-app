@@ -1,9 +1,11 @@
+
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { loginUser, registerUser } from "../../services/authService";
-import { saveAuthData } from "../../services/storageService";
-import { LoginData, RegisterData } from "../../types/auth";
-import { getAuthData } from "../../services/storageService";
-import { User } from "../../types/auth";
+import {
+  saveAuthData,
+  getAuthData,
+} from "../../services/storageService";
+import type { LoginData, RegisterData, User } from "../../types/auth";
 
 export const login = createAsyncThunk(
   "auth/login",
