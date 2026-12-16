@@ -16,3 +16,7 @@ export interface Food {
 export const getFoods = async (): Promise<Food[]> => {
   return api("/foods");
 };
+
+export const getFoodById = async (id: string): Promise<Food> => {
+  return api(`/foods/${id}`);
+};

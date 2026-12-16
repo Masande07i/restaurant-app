@@ -1,8 +1,6 @@
-
 import { useEffect } from "react";
 import {
   ActivityIndicator,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,18 +8,27 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../../hooks/reduxHooks";
 import { fetchCategories } from "../../store/features/categorySlice";
 import { fetchFoods } from "../../store/features/foodSlice";
+import FoodCard from "../../components/FoodCard";
 
 export default function HomeScreen() {
   const dispatch = useAppDispatch();
+  const router = useRouter();
 
-  const { categories, isLoading: categoriesLoading, error: categoriesError } =
-    useAppSelector((state) => state.categories);
+  const {
+    categories,
+    isLoading: categoriesLoading,
+    error: categoriesError,
+  } = useAppSelector((state) => state.categories);
 
-  const { foods, isLoading: foodsLoading, error: foodsError } =
-    useAppSelector((state) => state.foods);
+  const {
+    foods,
+    isLoading: foodsLoading,
+    error: foodsError,
+  } = useAppSelector((state) => state.foods);
 
   useEffect(() => {
     dispatch(fetchCategories());
@@ -49,6 +56,7 @@ export default function HomeScreen() {
 
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={20} color="#999" />
+
         <TextInput
           style={styles.searchInput}
           placeholder="Search for meals..."
@@ -96,7 +104,7 @@ export default function HomeScreen() {
         <View style={styles.emptySection}>
           <Text style={styles.errorText}>{foodsError}</Text>
         </View>
-      ) : foods.length === 0 ? (
+      ) : foods.filter((food) => food.is_available).length === 0 ? (
         <View style={styles.emptySection}>
           <Text style={styles.emptyText}>No meals available.</Text>
         </View>
@@ -105,39 +113,16 @@ export default function HomeScreen() {
           {foods
             .filter((food) => food.is_available)
             .map((food) => (
-              <View key={food.id} style={styles.foodCard}>
-                {food.image_url ? (
-                  <Image
-                    source={{ uri: food.image_url }}
-                    style={styles.foodImage}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View style={styles.imagePlaceholder}>
-                    <Ionicons
-                      name="fast-food-outline"
-                      size={35}
-                      color="#999"
-                    />
-                  </View>
-                )}
-
-                <View style={styles.foodInfo}>
-                  <Text style={styles.foodName}>{food.name}</Text>
-
-                  <Text style={styles.foodCategory}>
-                    {food.category_name}
-                  </Text>
-
-                  <Text style={styles.foodDescription} numberOfLines={2}>
-                    {food.description}
-                  </Text>
-
-                  <Text style={styles.foodPrice}>
-                    R {Number(food.price).toFixed(2)}
-                  </Text>
-                </View>
-              </View>
+              <FoodCard
+                key={food.id}
+                food={food}
+               onPress={() =>
+                    router.push({
+                      pathname: "/(customer)/food",
+                      params: { id: food.id },
+                    })
+                  }
+              />
             ))}
         </View>
       )}
@@ -237,45 +222,5 @@ const styles = StyleSheet.create({
   foodsContainer: {
     gap: 15,
     paddingBottom: 30,
-  },
-  foodCard: {
-    backgroundColor: "#1E1E1E",
-    borderRadius: 14,
-    overflow: "hidden",
-  },
-  foodImage: {
-    width: "100%",
-    height: 180,
-  },
-  imagePlaceholder: {
-    height: 180,
-    backgroundColor: "#292929",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  foodInfo: {
-    padding: 15,
-  },
-  foodName: {
-    color: "#F5F1E8",
-    fontSize: 17,
-    fontWeight: "bold",
-  },
-  foodCategory: {
-    color: "#D97745",
-    fontSize: 12,
-    marginTop: 5,
-  },
-  foodDescription: {
-    color: "#999",
-    fontSize: 13,
-    marginTop: 8,
-    lineHeight: 19,
-  },
-  foodPrice: {
-    color: "#F5F1E8",
-    fontSize: 16,
-    fontWeight: "bold",
-    marginTop: 12,
   },
 });
