@@ -1,12 +1,18 @@
+
+import dotenv from "dotenv";
 import { query } from "../config/database";
+
+dotenv.config();
 
 const PAYSTACK_URL = "https://api.paystack.co";
 
-const getPaystackSecret = () => {
+const getPaystackSecret = (): string => {
   const secret = process.env.PAYSTACK_SECRET_KEY;
 
   if (!secret) {
-    throw new Error("PAYSTACK_SECRET_KEY is missing");
+    throw new Error(
+      "PAYSTACK_SECRET_KEY is missing. Check your backend .env file."
+    );
   }
 
   return secret;
