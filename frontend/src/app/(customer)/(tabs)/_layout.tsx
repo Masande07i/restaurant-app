@@ -1,15 +1,11 @@
+
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useAppSelector } from "../../../hooks/reduxHooks";
 
 export default function CustomerTabsLayout() {
-  const { isAuthenticated, isInitializing } = useAppSelector(
-    (state) => state.auth
-  );
-
   return (
     <Tabs
-      screenOptions={({ route }) => ({
+      screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: "#D97745",
         tabBarInactiveTintColor: "#999",
@@ -23,14 +19,18 @@ export default function CustomerTabsLayout() {
         tabBarLabelStyle: {
           fontSize: 11,
         },
-      })}
+      }}
     >
       <Tabs.Screen
         name="home"
         options={{
           title: "Home",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="home-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -40,7 +40,11 @@ export default function CustomerTabsLayout() {
         options={{
           title: "Cart",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cart-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="cart-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -50,7 +54,11 @@ export default function CustomerTabsLayout() {
         options={{
           title: "Orders",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="receipt-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="receipt-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -58,14 +66,10 @@ export default function CustomerTabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: isInitializing
-            ? " "
-            : isAuthenticated
-              ? "Profile"
-              : "Login",
+          title: "Profile",
           tabBarIcon: ({ color, size }) => (
             <Ionicons
-              name={isAuthenticated ? "person-outline" : "log-in-outline"}
+              name="person-outline"
               size={size}
               color={String(color)}
             />
