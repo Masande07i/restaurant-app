@@ -254,7 +254,7 @@ export default function CartScreen() {
             isUpdating && styles.disabledButton,
           ]}
           disabled={isUpdating}
-         onPress={() => Alert.alert("Checkout", "Checkout screen is coming next.")}
+         onPress={() => router.push("/(customer)/checkout")}
         >
           <Text style={styles.checkoutText}>Proceed to checkout</Text>
           <Ionicons name="arrow-forward" size={20} color="#121212" />
