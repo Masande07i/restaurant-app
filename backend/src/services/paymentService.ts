@@ -18,6 +18,18 @@ const getPaystackSecret = (): string => {
   return secret;
 };
 
+const getPaystackCallbackUrl = (): string => {
+  const callbackUrl = process.env.PAYSTACK_CALLBACK_URL;
+
+  if (!callbackUrl) {
+    throw new Error(
+      "PAYSTACK_CALLBACK_URL is missing. Check your backend .env file."
+    );
+  }
+
+  return callbackUrl;
+};
+
 // Initialise payment for an order
 export const initializePayment = async (
   userId: string,
@@ -68,6 +80,7 @@ export const initializePayment = async (
         email: order.email,
         amount,
         currency: "ZAR",
+        callback_url: getPaystackCallbackUrl(),
         metadata: {
           orderId: order.id,
           userId,
