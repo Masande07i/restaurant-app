@@ -1,7 +1,9 @@
+
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,7 +19,6 @@ import { fetchCart } from "../../store/features/cartSlice";
 import {
   createOrder,
   initializePayment,
-  verifyPayment,
 } from "../../services/checkoutService";
 
 const ORANGE = "#D97745";
@@ -32,34 +33,46 @@ export default function CheckoutScreen() {
 
   const { cart } = useAppSelector((state) => state.cart);
 
-  const [deliveryAddress, setDeliveryAddress] = useState(
-    user?.address || ""
-  );
+  const [isMounted, setIsMounted] = useState(false);
+  const [deliveryAddress, setDeliveryAddress] = useState("");
   const [orderId, setOrderId] = useState<string | null>(null);
-  const [reference, setReference] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [paymentComplete, setPaymentComplete] = useState(false);
 
   useEffect(() => {
-    if (!deliveryAddress && user?.address) {
-      setDeliveryAddress(user.address);
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (user?.address) {
+      setDeliveryAddress((current) => current || user.address);
     }
-  }, [user?.address, deliveryAddress]);
+  }, [user?.address]);
 
   const formatPrice = (price: number | string) =>
     `R ${Number(price).toFixed(2)}`;
 
-  const startPayment = async (currentOrderId: string) => {
+  const startPayment = async (
+    currentOrderId: string,
+    paymentWindow?: Window | null
+  ) => {
     if (!token) return;
 
     const response = await initializePayment(currentOrderId, token);
+    const authorizationUrl = response.payment.authorizationUrl;
 
-    setReference(response.payment.reference);
-    setMessage("Your order is ready. Complete payment using Paystack.");
-
-    await Linking.openURL(response.payment.authorizationUrl);
+    if (Platform.OS === "web") {
+      if (paymentWindow) {
+        paymentWindow.location.href = authorizationUrl;
+      } else {
+        throw new Error(
+          "Paystack could not open. Please allow popups in your browser and try again."
+        );
+      }
+    } else {
+      await Linking.openURL(authorizationUrl);
+    }
   };
 
   const handlePlaceOrder = async () => {
@@ -78,78 +91,58 @@ export default function CheckoutScreen() {
       return;
     }
 
+    const paymentWindow =
+      Platform.OS === "web" ? window.open("about:blank", "_blank") : null;
+
+    if (Platform.OS === "web" && !paymentWindow) {
+      setError("Please allow popups in your browser to continue to Paystack.");
+      return;
+    }
+
     setIsProcessing(true);
     setError("");
     setMessage("");
 
     try {
-      const response = await createOrder(deliveryAddress.trim(), token);
+      let currentOrderId = orderId;
 
-      const newOrderId = response.order.id;
+      if (!currentOrderId) {
+        const response = await createOrder(
+          deliveryAddress.trim(),
+          token
+        );
 
-      setOrderId(newOrderId);
+        currentOrderId = response.order.id;
+        setOrderId(currentOrderId);
 
-      dispatch(fetchCart(token));
-
-      await startPayment(newOrderId);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to place your order."
-      );
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleRetryPayment = async () => {
-    if (!orderId || !token) return;
-
-    setIsProcessing(true);
-    setError("");
-
-    try {
-      await startPayment(orderId);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to initialise payment."
-      );
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleVerifyPayment = async () => {
-    if (!reference || !token) return;
-
-    setIsProcessing(true);
-    setError("");
-
-    try {
-      const response = await verifyPayment(reference, token);
-
-      if (response.paymentStatus === "paid") {
-        setPaymentComplete(true);
-        setMessage("Payment successful! Your order is confirmed.");
-        dispatch(fetchCart(token));
-      } else {
-        setError("Payment has not been completed yet.");
+        await dispatch(fetchCart(token));
       }
+
+      await startPayment(currentOrderId, paymentWindow);
     } catch (err) {
+      paymentWindow?.close();
+
       setError(
         err instanceof Error
           ? err.message
-          : "Payment verification failed."
+          : "Unable to start your payment."
       );
     } finally {
       setIsProcessing(false);
     }
   };
+
+  if (!isMounted) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     return (
       <View style={styles.center}>
         <Ionicons name="lock-closed-outline" size={55} color={ORANGE} />
+
         <Text style={styles.heading}>Login required</Text>
+
         <Text style={styles.muted}>
           Please log in before placing an order.
         </Text>
@@ -159,30 +152,6 @@ export default function CheckoutScreen() {
           onPress={() => router.push("/(auth)/login")}
         >
           <Text style={styles.primaryButtonText}>Login</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (paymentComplete) {
-    return (
-      <View style={styles.center}>
-        <Ionicons
-          name="checkmark-circle"
-          size={85}
-          color="#66BB6A"
-        />
-
-        <Text style={styles.heading}>Payment successful!</Text>
-        <Text style={styles.muted}>
-          Your order has been confirmed.
-        </Text>
-
-        <Pressable
-          style={styles.primaryButton}
-          onPress={() => router.replace("/(customer)/(tabs)/orders")}
-        >
-          <Text style={styles.primaryButtonText}>View my orders</Text>
         </Pressable>
       </View>
     );
@@ -203,6 +172,7 @@ export default function CheckoutScreen() {
         </Pressable>
 
         <Text style={styles.title}>Checkout</Text>
+
         <Text style={styles.subtitle}>
           Review your order and delivery details.
         </Text>
@@ -220,7 +190,7 @@ export default function CheckoutScreen() {
             placeholder="Enter your delivery address"
             placeholderTextColor="#777"
             multiline
-            editable={!orderId}
+            editable={!orderId && !isProcessing}
           />
 
           <Text style={styles.hint}>
@@ -263,6 +233,7 @@ export default function CheckoutScreen() {
 
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
+
             <Text style={styles.totalPrice}>
               {formatPrice(cart?.total || 0)}
             </Text>
@@ -270,12 +241,18 @@ export default function CheckoutScreen() {
         </View>
 
         <View style={styles.paymentInfo}>
-          <Ionicons name="shield-checkmark-outline" size={23} color={ORANGE} />
+          <Ionicons
+            name="shield-checkmark-outline"
+            size={23}
+            color={ORANGE}
+          />
+
           <View style={styles.paymentTextContainer}>
             <Text style={styles.paymentTitle}>Secure payment</Text>
+
             <Text style={styles.muted}>
               Payments are processed securely through Paystack.
-              You will complete payment on the Paystack checkout page.
+              After payment, your transaction will be verified automatically.
             </Text>
           </View>
         </View>
@@ -286,67 +263,30 @@ export default function CheckoutScreen() {
 
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-        {!orderId ? (
-          <Pressable
-            style={[
-              styles.primaryButton,
-              isProcessing && styles.disabledButton,
-            ]}
-            onPress={handlePlaceOrder}
-            disabled={isProcessing}
-          >
-            {isProcessing ? (
-              <ActivityIndicator color="#121212" />
-            ) : (
-              <>
-                <Text style={styles.primaryButtonText}>
-                  Place order and pay
-                </Text>
-                <Ionicons name="arrow-forward" size={20} color="#121212" />
-              </>
-            )}
-          </Pressable>
-        ) : (
-          <>
-            {!reference && (
-              <Pressable
-                style={[
-                  styles.primaryButton,
-                  isProcessing && styles.disabledButton,
-                ]}
-                onPress={handleRetryPayment}
-                disabled={isProcessing}
-              >
-                {isProcessing ? (
-                  <ActivityIndicator color="#121212" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>
-                    Retry payment
-                  </Text>
-                )}
-              </Pressable>
-            )}
+        <Pressable
+          style={[
+            styles.primaryButton,
+            isProcessing && styles.disabledButton,
+          ]}
+          onPress={handlePlaceOrder}
+          disabled={isProcessing}
+        >
+          {isProcessing ? (
+            <ActivityIndicator color="#121212" />
+          ) : (
+            <>
+              <Text style={styles.primaryButtonText}>
+                {orderId ? "Continue to payment" : "Place order and pay"}
+              </Text>
 
-            {reference && (
-              <Pressable
-                style={[
-                  styles.primaryButton,
-                  isProcessing && styles.disabledButton,
-                ]}
-                onPress={handleVerifyPayment}
-                disabled={isProcessing}
-              >
-                {isProcessing ? (
-                  <ActivityIndicator color="#121212" />
-                ) : (
-                  <Text style={styles.primaryButtonText}>
-                    I've completed payment - Verify
-                  </Text>
-                )}
-              </Pressable>
-            )}
-          </>
-        )}
+              <Ionicons
+                name="arrow-forward"
+                size={20}
+                color="#121212"
+              />
+            </>
+          )}
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -383,6 +323,12 @@ const styles = StyleSheet.create({
     color: "#F5F1E8",
     fontSize: 28,
     fontWeight: "bold",
+  },
+  heading: {
+    color: "#F5F1E8",
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 8,
   },
   subtitle: {
     color: "#999",
@@ -435,12 +381,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-  heading: {
-  fontSize: 24,
-  fontWeight: "bold",
-  color: "#F5F1E8",
-  marginBottom: 8,
-},
   muted: {
     color: "#999",
     fontSize: 12,
