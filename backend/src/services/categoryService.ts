@@ -1,3 +1,4 @@
+
 import { query } from "../config/database";
 import { Category } from "../types/category";
 
@@ -36,9 +37,14 @@ export const createCategory = async (
   imageUrl: string
 ): Promise<Category> => {
   const result = await query(
-    `INSERT INTO categories (name, description, image_url)
-     VALUES ($1, $2, $3)
-     RETURNING *`,
+    `INSERT INTO categories (
+      name,
+      description,
+      image_url,
+      is_active
+    )
+    VALUES ($1, $2, $3, TRUE)
+    RETURNING *`,
     [name, description || null, imageUrl || null]
   );
 
