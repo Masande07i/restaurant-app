@@ -26,7 +26,7 @@ export default function AdminLayout() {
         options={{
           title: "Dashboard",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="grid-outline" size={size} color={color} />
+            <Ionicons name="grid-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -36,7 +36,7 @@ export default function AdminLayout() {
         options={{
           title: "Food",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="fast-food-outline" size={size} color={color} />
+            <Ionicons name="fast-food-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -46,7 +46,17 @@ export default function AdminLayout() {
         options={{
           title: "Orders",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="receipt-outline" size={size} color={color} />
+            <Ionicons name="receipt-outline" size={size} color={String(color)} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="categories"
+        options={{
+          title: "Categories",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="list-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -56,7 +66,7 @@ export default function AdminLayout() {
         options={{
           title: "Restaurant",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="storefront-outline" size={size} color={color} />
+            <Ionicons name="storefront-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -66,13 +76,11 @@ export default function AdminLayout() {
         options={{
           title: "Analytics",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart-outline" size={size} color={color} />
+            <Ionicons name="bar-chart-outline" size={size} color={String(color)} />
           ),
         }}
       />
 
-      <Tabs.Screen name="categories/index" options={{ href: null }} />
-      <Tabs.Screen name="categories/add" options={{ href: null }} />
       <Tabs.Screen name="food/add" options={{ href: null }} />
       <Tabs.Screen name="food/[id]" options={{ href: null }} />
       <Tabs.Screen name="orders/[id]" options={{ href: null }} />

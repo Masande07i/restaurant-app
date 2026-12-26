@@ -1,6 +1,9 @@
 
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { getCategories } from "../../services/categoryService";
+import {
+  getCategories,
+  getAdminCategories,
+} from "../../services/categoryService";
 
 export interface Category {
   id: string;
@@ -14,16 +17,23 @@ export interface Category {
 
 interface CategoryState {
   categories: Category[];
+  adminCategories: Category[];
   isLoading: boolean;
+  adminIsLoading: boolean;
   error: string | null;
+  adminError: string | null;
+}
+
+export interface CategoryResponse {
+  message: string;
+  category: Category;
 }
 
 export const fetchCategories = createAsyncThunk(
   "categories/fetchCategories",
   async (_, { rejectWithValue }) => {
     try {
-      const response = await getCategories();
-      return response;
+      return await getCategories();
     } catch (error) {
       return rejectWithValue(
         error instanceof Error
@@ -34,10 +44,28 @@ export const fetchCategories = createAsyncThunk(
   }
 );
 
+export const fetchAdminCategories = createAsyncThunk(
+  "categories/fetchAdminCategories",
+  async (token: string, { rejectWithValue }) => {
+    try {
+      return await getAdminCategories(token);
+    } catch (error) {
+      return rejectWithValue(
+        error instanceof Error
+          ? error.message
+          : "Failed to fetch admin categories"
+      );
+    }
+  }
+);
+
 const initialState: CategoryState = {
   categories: [],
+  adminCategories: [],
   isLoading: false,
+  adminIsLoading: false,
   error: null,
+  adminError: null,
 };
 
 const categorySlice = createSlice({
@@ -46,10 +74,12 @@ const categorySlice = createSlice({
   reducers: {
     clearCategoryError: (state) => {
       state.error = null;
+      state.adminError = null;
     },
   },
   extraReducers: (builder) => {
     builder
+      // Customer categories
       .addCase(fetchCategories.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -61,6 +91,20 @@ const categorySlice = createSlice({
       .addCase(fetchCategories.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
+      })
+
+      // Admin categories
+      .addCase(fetchAdminCategories.pending, (state) => {
+        state.adminIsLoading = true;
+        state.adminError = null;
+      })
+      .addCase(fetchAdminCategories.fulfilled, (state, action) => {
+        state.adminIsLoading = false;
+        state.adminCategories = action.payload;
+      })
+      .addCase(fetchAdminCategories.rejected, (state, action) => {
+        state.adminIsLoading = false;
+        state.adminError = action.payload as string;
       });
   },
 });

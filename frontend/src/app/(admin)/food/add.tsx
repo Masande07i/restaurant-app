@@ -1,10 +1,277 @@
-import AdminPlaceholder from "../../../components/AdminPlaceholder";
+
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
+import { fetchCategories } from "../../../store/features/categorySlice";
+import { createAdminFood } from "../../../services/foodService";
 
 export default function AddFoodScreen() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+
+  const { categories, isLoading: categoriesLoading } =
+    useAppSelector((state) => state.categories);
+
+  const token = useAppSelector((state) => state.auth.token);
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (categories.length === 0 && !categoriesLoading) {
+      dispatch(fetchCategories());
+    }
+  }, [dispatch, categories.length, categoriesLoading]);
+
+  const handleSubmit = async () => {
+    if (!name.trim() || !categoryId || !price.trim()) {
+      Alert.alert("Missing information", "Please enter the food name, category and price.");
+      return;
+    }
+
+    const parsedPrice = Number(price);
+
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      Alert.alert("Invalid price", "Please enter a valid price greater than zero.");
+      return;
+    }
+
+    if (!token) {
+      Alert.alert("Authentication error", "Please log in again.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      await createAdminFood(
+        {
+          categoryId,
+          name: name.trim(),
+          description: description.trim(),
+          price: parsedPrice,
+          imageUrl: imageUrl.trim(),
+        },
+        token
+      );
+
+      Alert.alert("Success", "Food item added successfully.", [
+        {
+          text: "OK",
+          onPress: () => router.back(),
+        },
+      ]);
+    } catch (error) {
+      Alert.alert(
+        "Unable to add food",
+        error instanceof Error ? error.message : "Something went wrong."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
-    <AdminPlaceholder
-      title="Add Food"
-      description="Add a new food item to your menu."
-    />
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.heading}>Add Food Item</Text>
+      <Text style={styles.subtitle}>Add a new item to your restaurant menu.</Text>
+
+      <Text style={styles.label}>Food Name *</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter food name"
+        placeholderTextColor="#777"
+        value={name}
+        onChangeText={setName}
+      />
+
+      <Text style={styles.label}>Description</Text>
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="Describe the food"
+        placeholderTextColor="#777"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
+
+      <Text style={styles.label}>Price (R) *</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter price"
+        placeholderTextColor="#777"
+        value={price}
+        onChangeText={setPrice}
+        keyboardType="decimal-pad"
+      />
+
+      <Text style={styles.label}>Image URL</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Enter image URL"
+        placeholderTextColor="#777"
+        value={imageUrl}
+        onChangeText={setImageUrl}
+        autoCapitalize="none"
+      />
+
+      <Text style={styles.label}>Category *</Text>
+
+      {categoriesLoading ? (
+        <ActivityIndicator color="#D97745" />
+      ) : categories.length === 0 ? (
+        <Text style={styles.message}>
+          No categories found. Please add a category first.
+        </Text>
+      ) : (
+        <View style={styles.categoryContainer}>
+          {categories
+            .filter((category) => category.is_active)
+            .map((category) => (
+              <Pressable
+                key={category.id}
+                style={[
+                  styles.categoryButton,
+                  categoryId === category.id && styles.selectedCategory,
+                ]}
+                onPress={() => setCategoryId(category.id)}
+              >
+                <Text
+                  style={[
+                    styles.categoryText,
+                    categoryId === category.id && styles.selectedCategoryText,
+                  ]}
+                >
+                  {category.name}
+                </Text>
+              </Pressable>
+            ))}
+        </View>
+      )}
+
+      <Pressable
+        style={[styles.submitButton, saving && styles.disabledButton]}
+        onPress={handleSubmit}
+        disabled={saving}
+      >
+        {saving ? (
+          <ActivityIndicator color="#121212" />
+        ) : (
+          <Text style={styles.submitText}>Add Food Item</Text>
+        )}
+      </Pressable>
+
+      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
+        <Text style={styles.cancelText}>Cancel</Text>
+      </Pressable>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#121212",
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  heading: {
+    color: "#F5F1E8",
+    fontSize: 25,
+    fontWeight: "bold",
+    marginBottom: 8,
+  },
+  subtitle: {
+    color: "#999",
+    fontSize: 14,
+    marginBottom: 25,
+  },
+  label: {
+    color: "#F5F1E8",
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 9,
+    marginTop: 16,
+  },
+  input: {
+    backgroundColor: "#1E1E1E",
+    borderWidth: 1,
+    borderColor: "#333",
+    borderRadius: 10,
+    padding: 14,
+    color: "#F5F1E8",
+    fontSize: 14,
+  },
+  multiline: {
+    height: 100,
+    textAlignVertical: "top",
+  },
+  categoryContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  categoryButton: {
+    borderWidth: 1,
+    borderColor: "#444",
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  selectedCategory: {
+    backgroundColor: "#D97745",
+    borderColor: "#D97745",
+  },
+  categoryText: {
+    color: "#F5F1E8",
+    fontSize: 13,
+  },
+  selectedCategoryText: {
+    color: "#121212",
+    fontWeight: "bold",
+  },
+  message: {
+    color: "#999",
+    marginTop: 8,
+  },
+  submitButton: {
+    backgroundColor: "#D97745",
+    borderRadius: 10,
+    padding: 16,
+    alignItems: "center",
+    marginTop: 30,
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  submitText: {
+    color: "#121212",
+    fontWeight: "bold",
+    fontSize: 15,
+  },
+  cancelButton: {
+    alignItems: "center",
+    padding: 15,
+    marginTop: 8,
+  },
+  cancelText: {
+    color: "#999",
+    fontSize: 14,
+  },
+});
