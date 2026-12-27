@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -11,17 +12,22 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
-import { fetchCategories } from "../../../store/features/categorySlice";
-import { getFoodById } from "../../../services/foodService";
-import { updateAdminFood } from "../../../services/foodService";
+import { fetchAdminCategories } from "../../../store/features/categorySlice";
+import {
+  getFoodById,
+  updateAdminFood,
+} from "../../../services/foodService";
 
 export default function EditFoodScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  const { categories, isLoading: categoriesLoading } =
-    useAppSelector((state) => state.categories);
+  const {
+    adminCategories,
+    adminIsLoading: categoriesLoading,
+    adminError: categoriesError,
+  } = useAppSelector((state) => state.categories);
 
   const token = useAppSelector((state) => state.auth.token);
 
@@ -35,10 +41,10 @@ export default function EditFoodScreen() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (categories.length === 0 && !categoriesLoading) {
-      dispatch(fetchCategories());
+    if (token) {
+      dispatch(fetchAdminCategories(token));
     }
-  }, [dispatch, categories.length, categoriesLoading]);
+  }, [dispatch, token]);
 
   useEffect(() => {
     const loadFood = async () => {
@@ -61,7 +67,9 @@ export default function EditFoodScreen() {
       } catch (error) {
         Alert.alert(
           "Unable to load food",
-          error instanceof Error ? error.message : "Something went wrong.",
+          error instanceof Error
+            ? error.message
+            : "Something went wrong.",
           [{ text: "OK", onPress: () => router.back() }]
         );
       } finally {
@@ -74,19 +82,30 @@ export default function EditFoodScreen() {
 
   const handleSubmit = async () => {
     if (!name.trim() || !categoryId || !price.trim()) {
-      Alert.alert("Missing information", "Please enter the food name, category and price.");
+      Alert.alert(
+        "Missing information",
+        "Please enter the food name, category and price."
+      );
       return;
     }
 
     const parsedPrice = Number(price);
 
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      Alert.alert("Invalid price", "Please enter a valid price greater than zero.");
+      Alert.alert(
+        "Invalid price",
+        "Please enter a valid price greater than zero."
+      );
       return;
     }
 
     if (!token) {
       Alert.alert("Authentication error", "Please log in again.");
+      return;
+    }
+
+    if (!id) {
+      Alert.alert("Error", "Food item ID is missing.");
       return;
     }
 
@@ -114,7 +133,9 @@ export default function EditFoodScreen() {
     } catch (error) {
       Alert.alert(
         "Unable to update food",
-        error instanceof Error ? error.message : "Something went wrong."
+        error instanceof Error
+          ? error.message
+          : "Something went wrong."
       );
     } finally {
       setSaving(false);
@@ -131,9 +152,14 @@ export default function EditFoodScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <Text style={styles.heading}>Edit Food Item</Text>
-      <Text style={styles.subtitle}>Update the details of this menu item.</Text>
+      <Text style={styles.subtitle}>
+        Update the details of this menu item.
+      </Text>
 
       <Text style={styles.label}>Food Name *</Text>
       <TextInput
@@ -178,9 +204,23 @@ export default function EditFoodScreen() {
 
       {categoriesLoading ? (
         <ActivityIndicator color="#D97745" />
+      ) : categoriesError ? (
+        <View>
+          <Text style={styles.errorText}>{categoriesError}</Text>
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => {
+              if (token) {
+                dispatch(fetchAdminCategories(token));
+              }
+            }}
+          >
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </View>
       ) : (
         <View style={styles.categoryContainer}>
-          {categories
+          {adminCategories
             .filter(
               (category) =>
                 category.is_active || category.id === categoryId
@@ -190,17 +230,20 @@ export default function EditFoodScreen() {
                 key={category.id}
                 style={[
                   styles.categoryButton,
-                  categoryId === category.id && styles.selectedCategory,
+                  categoryId === category.id &&
+                    styles.selectedCategory,
                 ]}
                 onPress={() => setCategoryId(category.id)}
               >
                 <Text
                   style={[
                     styles.categoryText,
-                    categoryId === category.id && styles.selectedCategoryText,
+                    categoryId === category.id &&
+                      styles.selectedCategoryText,
                   ]}
                 >
                   {category.name}
+                  {!category.is_active ? " (Inactive)" : ""}
                 </Text>
               </Pressable>
             ))}
@@ -219,7 +262,10 @@ export default function EditFoodScreen() {
         )}
       </Pressable>
 
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
+      <Pressable
+        style={styles.cancelButton}
+        onPress={() => router.back()}
+      >
         <Text style={styles.cancelText}>Cancel</Text>
       </Pressable>
     </ScrollView>
@@ -323,5 +369,17 @@ const styles = StyleSheet.create({
   cancelText: {
     color: "#999",
     fontSize: 14,
+  },
+  errorText: {
+    color: "#E57373",
+    fontSize: 13,
+  },
+  retryButton: {
+    marginTop: 10,
+    alignSelf: "flex-start",
+  },
+  retryText: {
+    color: "#D97745",
+    fontWeight: "bold",
   },
 });

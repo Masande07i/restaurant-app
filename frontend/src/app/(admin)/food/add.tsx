@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../../../hooks/reduxHooks";
 import { fetchCategories } from "../../../store/features/categorySlice";
 import { createAdminFood } from "../../../services/foodService";
@@ -19,8 +19,11 @@ export default function AddFoodScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const { categories, isLoading: categoriesLoading } =
-    useAppSelector((state) => state.categories);
+  const {
+    categories,
+    isLoading: categoriesLoading,
+    error: categoriesError,
+  } = useAppSelector((state) => state.categories);
 
   const token = useAppSelector((state) => state.auth.token);
 
@@ -31,22 +34,32 @@ export default function AddFoodScreen() {
   const [categoryId, setCategoryId] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (categories.length === 0 && !categoriesLoading) {
+  const activeCategories = categories.filter(
+    (category) => category.is_active
+  );
+
+  useFocusEffect(
+    useCallback(() => {
       dispatch(fetchCategories());
-    }
-  }, [dispatch, categories.length, categoriesLoading]);
+    }, [dispatch])
+  );
 
   const handleSubmit = async () => {
     if (!name.trim() || !categoryId || !price.trim()) {
-      Alert.alert("Missing information", "Please enter the food name, category and price.");
+      Alert.alert(
+        "Missing information",
+        "Please enter the food name, category and price."
+      );
       return;
     }
 
     const parsedPrice = Number(price);
 
     if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      Alert.alert("Invalid price", "Please enter a valid price greater than zero.");
+      Alert.alert(
+        "Invalid price",
+        "Please enter a valid price greater than zero."
+      );
       return;
     }
 
@@ -78,7 +91,9 @@ export default function AddFoodScreen() {
     } catch (error) {
       Alert.alert(
         "Unable to add food",
-        error instanceof Error ? error.message : "Something went wrong."
+        error instanceof Error
+          ? error.message
+          : "Something went wrong."
       );
     } finally {
       setSaving(false);
@@ -86,11 +101,18 @@ export default function AddFoodScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <Text style={styles.heading}>Add Food Item</Text>
-      <Text style={styles.subtitle}>Add a new item to your restaurant menu.</Text>
+
+      <Text style={styles.subtitle}>
+        Add a new item to your restaurant menu.
+      </Text>
 
       <Text style={styles.label}>Food Name *</Text>
+
       <TextInput
         style={styles.input}
         placeholder="Enter food name"
@@ -100,6 +122,7 @@ export default function AddFoodScreen() {
       />
 
       <Text style={styles.label}>Description</Text>
+
       <TextInput
         style={[styles.input, styles.multiline]}
         placeholder="Describe the food"
@@ -110,6 +133,7 @@ export default function AddFoodScreen() {
       />
 
       <Text style={styles.label}>Price (R) *</Text>
+
       <TextInput
         style={styles.input}
         placeholder="Enter price"
@@ -120,6 +144,7 @@ export default function AddFoodScreen() {
       />
 
       <Text style={styles.label}>Image URL</Text>
+
       <TextInput
         style={styles.input}
         placeholder="Enter image URL"
@@ -133,38 +158,51 @@ export default function AddFoodScreen() {
 
       {categoriesLoading ? (
         <ActivityIndicator color="#D97745" />
-      ) : categories.length === 0 ? (
+      ) : categoriesError ? (
+        <View>
+          <Text style={styles.errorText}>{categoriesError}</Text>
+
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => dispatch(fetchCategories())}
+          >
+            <Text style={styles.retryText}>Try Again</Text>
+          </Pressable>
+        </View>
+      ) : activeCategories.length === 0 ? (
         <Text style={styles.message}>
-          No categories found. Please add a category first.
+          No active categories found. Please activate or create a category first.
         </Text>
       ) : (
         <View style={styles.categoryContainer}>
-          {categories
-            .filter((category) => category.is_active)
-            .map((category) => (
-              <Pressable
-                key={category.id}
+          {activeCategories.map((category) => (
+            <Pressable
+              key={category.id}
+              style={[
+                styles.categoryButton,
+                categoryId === category.id && styles.selectedCategory,
+              ]}
+              onPress={() => setCategoryId(category.id)}
+            >
+              <Text
                 style={[
-                  styles.categoryButton,
-                  categoryId === category.id && styles.selectedCategory,
+                  styles.categoryText,
+                  categoryId === category.id &&
+                    styles.selectedCategoryText,
                 ]}
-                onPress={() => setCategoryId(category.id)}
               >
-                <Text
-                  style={[
-                    styles.categoryText,
-                    categoryId === category.id && styles.selectedCategoryText,
-                  ]}
-                >
-                  {category.name}
-                </Text>
-              </Pressable>
-            ))}
+                {category.name}
+              </Text>
+            </Pressable>
+          ))}
         </View>
       )}
 
       <Pressable
-        style={[styles.submitButton, saving && styles.disabledButton]}
+        style={[
+          styles.submitButton,
+          saving && styles.disabledButton,
+        ]}
         onPress={handleSubmit}
         disabled={saving}
       >
@@ -175,7 +213,10 @@ export default function AddFoodScreen() {
         )}
       </Pressable>
 
-      <Pressable style={styles.cancelButton} onPress={() => router.back()}>
+      <Pressable
+        style={styles.cancelButton}
+        onPress={() => router.back()}
+      >
         <Text style={styles.cancelText}>Cancel</Text>
       </Pressable>
     </ScrollView>
@@ -249,6 +290,21 @@ const styles = StyleSheet.create({
   message: {
     color: "#999",
     marginTop: 8,
+  },
+  errorText: {
+    color: "#E05A5A",
+    marginTop: 8,
+  },
+  retryButton: {
+    backgroundColor: "#D97745",
+    padding: 10,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+    marginTop: 12,
+  },
+  retryText: {
+    color: "#121212",
+    fontWeight: "bold",
   },
   submitButton: {
     backgroundColor: "#D97745",

@@ -32,11 +32,15 @@ export default function AdminLayout() {
       />
 
       <Tabs.Screen
-        name="food/index"
+        name="food"
         options={{
           title: "Food",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="fast-food-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="fast-food-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -46,7 +50,11 @@ export default function AdminLayout() {
         options={{
           title: "Orders",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="receipt-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="receipt-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -66,7 +74,11 @@ export default function AdminLayout() {
         options={{
           title: "Restaurant",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="storefront-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="storefront-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -76,14 +88,14 @@ export default function AdminLayout() {
         options={{
           title: "Analytics",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bar-chart-outline" size={size} color={String(color)} />
+            <Ionicons
+              name="bar-chart-outline"
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
-
-      <Tabs.Screen name="food/add" options={{ href: null }} />
-      <Tabs.Screen name="food/[id]" options={{ href: null }} />
-      <Tabs.Screen name="orders/[id]" options={{ href: null }} />
     </Tabs>
   );
 }
