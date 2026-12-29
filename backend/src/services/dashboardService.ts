@@ -1,6 +1,6 @@
+
 import { query } from "../config/database";
 
-// Get dashboard statistics
 export const getDashboardStats = async () => {
   const orderStats = await query(
     `SELECT
@@ -41,6 +41,35 @@ export const getDashboardStats = async () => {
      LIMIT 5`
   );
 
+  const salesLast7Days = await query(
+    `SELECT
+      TO_CHAR(days.day, 'YYYY-MM-DD') AS date,
+      COALESCE(SUM(o.total) FILTER (
+        WHERE o.payment_status = 'paid'
+      ), 0) AS revenue,
+      COUNT(o.id) FILTER (
+        WHERE o.payment_status = 'paid'
+      ) AS paid_orders
+     FROM generate_series(
+       CURRENT_DATE - INTERVAL '6 days',
+       CURRENT_DATE,
+       INTERVAL '1 day'
+     ) AS days(day)
+     LEFT JOIN orders o
+       ON DATE(o.created_at) = days.day
+     GROUP BY days.day
+     ORDER BY days.day`
+  );
+
+  const orderPerformance = await query(
+    `SELECT
+      order_status,
+      COUNT(*) AS total
+     FROM orders
+     GROUP BY order_status
+     ORDER BY order_status`
+  );
+
   return {
     totalOrders: Number(orderStats[0].total_orders),
     pendingOrders: Number(orderStats[0].pending_orders),
@@ -49,5 +78,7 @@ export const getDashboardStats = async () => {
     totalCustomers: Number(customerStats[0].total_customers),
     totalFoods: Number(foodStats[0].total_foods),
     popularFoods,
+    salesLast7Days,
+    orderPerformance,
   };
 };
