@@ -36,25 +36,17 @@ export default function AdminLayout() {
         options={{
           title: "Food",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="fast-food-outline"
-              size={size}
-              color={String(color)}
-            />
+            <Ionicons name="fast-food-outline" size={size} color={String(color)} />
           ),
         }}
       />
 
       <Tabs.Screen
-        name="orders/index"
+        name="orders"
         options={{
           title: "Orders",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="receipt-outline"
-              size={size}
-              color={String(color)}
-            />
+            <Ionicons name="receipt-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -74,11 +66,7 @@ export default function AdminLayout() {
         options={{
           title: "Restaurant",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="storefront-outline"
-              size={size}
-              color={String(color)}
-            />
+            <Ionicons name="storefront-outline" size={size} color={String(color)} />
           ),
         }}
       />
@@ -88,11 +76,7 @@ export default function AdminLayout() {
         options={{
           title: "Analytics",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="bar-chart-outline"
-              size={size}
-              color={String(color)}
-            />
+            <Ionicons name="bar-chart-outline" size={size} color={String(color)} />
           ),
         }}
       />
